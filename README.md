@@ -6,18 +6,14 @@ RadRef estimates image support for individual findings and scores the report's c
 
 ## Quick start
 
-The numerical scorer uses Python 3.10+ and has no third-party runtime dependencies:
-
-```bash
-python -m radref --input examples/prepared_report.json --vocabulary examples/vocabulary.json
-```
-
-The synthetic example returns `radref ≈ 0.6324555320` and `radref_ff = 0`. To install the command:
+Requires Python 3.10+. From the repository root, install RadRef and run the included example:
 
 ```bash
 python -m pip install -e .
 radref --input examples/prepared_report.json --vocabulary examples/vocabulary.json
 ```
+
+The example uses synthetic, prepared inputs and requires no GPU or API key.
 
 ## Run from images and report text
 
