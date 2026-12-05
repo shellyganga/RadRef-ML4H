@@ -1,0 +1,11 @@
+{
+  "id": "synthetic-example",
+  "probes": {
+    "pleural effusion": {"p": 0.9, "a": 0.1},
+    "pneumothorax": {"p": 0.1, "a": 0.9},
+    "consolidation": {"p": 0.6, "a": 0.4}
+  },
+  "claims": {"pleural effusion": "asserted", "pneumothorax": "denied"},
+  "description_counts": {"pleural effusion": 4},
+  "relevance_tiers": {"pleural effusion": 1.0, "pneumothorax": 0.7, "consolidation": 0.5}
+}

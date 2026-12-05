@@ -1,0 +1,53 @@
+{
+  "note": "Simplified implementations derived from these sources; original files are not bundled. Scoring and calibration parity were tested.",
+  "sources": [
+    {
+      "source": "rad_metric/score.py",
+      "sha256": "c7843425e09626589bf593298f17ccb1c40dc70792f6b1f4633109982352f465"
+    },
+    {
+      "source": "rad_metric/radref_settings.py",
+      "sha256": "7918b152b7589f13998956d92eac9f7c2f870541898d11cbbd10f777bb6fa757"
+    },
+    {
+      "source": "rad_metric/dedup_directional.py",
+      "sha256": "70bb1a62b8a5e5cc3b7182fb296599fdac5bfbaeaea6c3b643d7f60448fb8a68"
+    },
+    {
+      "source": "rad_metric/exp_level_shrinkage.py",
+      "sha256": "0a2889a18cb77e7febf3d399e5a54d51717187a079999f5c34cd48627a4de24e"
+    },
+    {
+      "source": "rad_metric/check_paper_table1.py",
+      "sha256": "31df51a016d146ec23fe436bf71388b9c31105a925d9266a32c6587b87630d6d"
+    },
+    {
+      "source": "rad_metric/alt_kb.json",
+      "sha256": "43cd553aebcdbf219ed2ab1b8fd46958fcc51147f7b47e8db4e3f9691160406c"
+    },
+    {
+      "source": "rad_metric/medgemma_scorer.py",
+      "sha256": "b7c386d299b0be595b8306aa9e2e2e2d2e41eaf2436c09f9dfa1a9294ab10e3c"
+    },
+    {
+      "source": "rad_metric/gen_drafts.py",
+      "sha256": "f1d74581531125fbc68489d7c2ef6eb475d49c150e78e892879a04a84322d80b"
+    },
+    {
+      "source": "rad_metric/prompts_v12.py",
+      "sha256": "7c59e962b8f0a6215b23513f34158989b15ca55e916c0b8be33f90688e6f0014"
+    },
+    {
+      "source": "rad_metric/prompts_v10.py",
+      "sha256": "03b29d740723514d43ac3b1e5ee5470526465d7836e102d1fbdd26fe35e7c332"
+    },
+    {
+      "source": "rad_metric/prompts_v8.py",
+      "sha256": "eef37529548e8c8e5949f0b59be2d71d535b3654ef62611b1f0d80f62ff4ffd1"
+    },
+    {
+      "source": "rad_metric/run_baseline_battery.py",
+      "sha256": "54f2e1d16a38402140c939cd2f0e4f4e1ef1aa8296bdc87f1c600d55aa2e6a44"
+    }
+  ]
+}

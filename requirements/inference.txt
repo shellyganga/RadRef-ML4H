@@ -1,0 +1,6 @@
+# Portable adapter requirements; not a recovered paper environment lockfile.
+torch>=2.6,<3
+transformers>=4.53,<5
+accelerate>=1,<2
+Pillow>=10,<13
+openai>=1.55,<3

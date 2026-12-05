@@ -1,0 +1,5 @@
+{
+  "name": "Synthetic three-finding example",
+  "findings": ["pleural effusion", "pneumothorax", "consolidation"],
+  "parents": {}
+}

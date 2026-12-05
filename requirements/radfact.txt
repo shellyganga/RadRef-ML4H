@@ -1,0 +1,2 @@
+# Use a separate Python 3.10/3.11 environment: upstream pins older OpenAI/Pydantic.
+git+https://github.com/microsoft/RadFact.git@887724f460522a4d47b68f58e73458a237425e23

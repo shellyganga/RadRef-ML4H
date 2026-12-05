@@ -1,0 +1,2 @@
+# Install CRIMSON source using the pinned checkout in docs/COMPARATORS.md.
+openai>=2.26,<3

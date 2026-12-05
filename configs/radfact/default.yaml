@@ -1,0 +1,26 @@
+llm_api:
+  api_version: "2023-07-01-preview"
+  max_retries: 3
+  temperature: 0.0
+  max_tokens: 1024
+  n_completions: 1
+  top_p: 1.0
+  frequency_penalty: 0.0
+  presence_penalty: 0.0
+  stop: null
+  timeout: 120
+processing:
+  index_col: study_id
+  batch_size: 10
+  start_index: 0
+  end_index: null
+  output_filename: outputs.json
+langchain_cache_type: null
+endpoints:
+  ENDPOINT_0:
+    type: CHAT_OPENAI
+    url: ${oc.env:OPENAI_BASE_URL,https://api.openai.com/v1}
+    deployment_name: ${oc.env:RADFACT_MODEL,gpt-4o-mini}
+    api_key_env_var_name: OPENAI_API_KEY
+    speed_factor: 1.0
+    num_parallel_processes: 1
