@@ -1,72 +1,46 @@
 # RadRef
 
-**Evaluate AI-generated radiology reports against the image, without a reference report.**
+**Evaluate generated radiology reports without a reference report.**
 
-RadRef estimates image support for individual findings and scores the report's claims with a Brier-based rule. This repository includes image probing, description generation, report parsing, scoring, optional calibration, and comparator runners.
+Code for *RadRef: A Reference-Free Metric for Radiology Report Generation*.
 
-## Quick start
+## Install and run
 
-Requires Python 3.10+. From the repository root, install RadRef and run the included example:
+Requires Python 3.10+. From the repository root:
 
 ```bash
 python -m pip install -e .
 radref --input examples/prepared_report.json --vocabulary examples/vocabulary.json
 ```
 
-The example uses synthetic, prepared inputs and requires no GPU or API key.
+The included example uses prepared synthetic inputs and requires no GPU or API key.
 
-## Run from images and report text
+## Run the pipeline
 
-| Stage | Implementation | Command |
+| Step | Command | Output |
 |---|---|---|
-| Opposed Yes/No probes | MedGemma-27B token logits | `python -m radref.pipeline probe` |
-| Five image descriptions | RadVLM with diversified prompts | `python -m radref.pipeline describe` |
-| Claims and clinical relevance | GPT-4o-mini with v12 extraction prompts | `python -m radref.pipeline parse` |
-| RadRef and RadRef-FF | Explicit numerical scoring | `python -m radref` |
-| Reference-based comparators | GREEN, CRIMSON, RadFact, RadGraph-F1, BERTScore, BLEU | `python -m radref.comparators` |
+| Probe images with MedGemma | `python -m radref.pipeline probe` | Yes/No probabilities for each finding |
+| Generate RadVLM descriptions | `python -m radref.pipeline describe` | Five descriptions per image |
+| Parse reports and descriptions | `python -m radref.pipeline parse` | Claims, description counts, relevance tiers |
+| Score reports | `python -m radref` | RadRef, RadRef-FF, and per-finding scores |
 
-**[End-to-end instructions](docs/PIPELINE.md)** explain inputs, model access, dependencies, and all four stages. **[Comparator instructions](docs/COMPARATORS.md)** compute fresh scores through the upstream implementations. The model stages require suitable hardware or API access; they are separate from the lightweight scorer.
+**[Pipeline setup and commands](docs/PIPELINE.md)** cover model dependencies, the image/report manifest, and optional calibration.
 
-## Calibration and evaluation
+## Comparators and evaluation
 
-```bash
-python scripts/fit_calibration.py --input /path/to/cohort_probes.json --output /path/to/calibration.json
-python -m radref --input /path/to/prepared.json --vocabulary configs/chest_imagenome.json --calibration /path/to/calibration.json --output /path/to/scores.json
-```
+- **[Run comparators](docs/COMPARATORS.md):** GREEN, CRIMSON, RadFact, RadGraph-F1, BERTScore, and BLEU.
+- **[Evaluate scores](docs/REPRODUCING.md):** compare report rankings with reader annotations or verify the published table from saved research outputs.
+- **[Input and output formats](docs/INPUTS.md):** prepare inputs or inspect scoring results.
+- **[Code map](docs/METHOD.md):** locate model adapters, prompts, scoring, and evaluation code.
 
-For evaluation of newly computed scores, use `python -m radref.evaluate`; see [Reproduction](docs/REPRODUCING.md). The separate `scripts/reproduce_table1.py` checks the published table against authorized cached research exports.
-
-## Method and reproducibility
-
-- [Method and equations](docs/METHOD.md)
-- [Prepared input schema](docs/INPUTS.md)
-- [Reproduction, validation, and limitations](docs/REPRODUCING.md)
-- [Release scope and source provenance](docs/RELEASE.md)
-
-The primary scorer was checked against the original code on 1,000 synthetic cases, and calibration on 30 synthetic images. CPU tests cover scoring, pipeline wiring, and comparator adapters. **GPU inference and paid API paths have not been executed in this release environment.** The portable vocabulary mapping differs from the archive's mapping pipeline; fresh runs are not claimed to exactly regenerate the paper's cached outputs.
+## Tests and validation
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-## Layout
+CPU tests and numerical checks against the research code pass. GPU inference and paid API calls have not been run in this release environment. The parser's vocabulary mapping differs from the research pipeline; see [reproducibility notes](docs/REPRODUCING.md#reproducibility-notes).
 
-| Directory | Contents |
-|---|---|
-| `radref/` | Models, prompts, parsing, scoring, calibration, comparators, evaluation |
-| `configs/` | 69 Chest ImaGenome findings and RadFact configuration |
-| `requirements/` | Separate optional dependency sets |
-| `examples/` | Synthetic examples |
-| `scripts/` | Calibration fitting and published-table verification |
-| `tests/` | CPU tests; model/API integrations use test doubles |
-| `docs/` | Usage, method, and reproduction details |
+## License
 
-A replacement vocabulary supplies `findings` and `parents`; all stages must use matching names. The same scoring rule applies. Performance should be evaluated again when changing vocabulary or image model.
-
-## Paper
-
-**RadRef: A Reference-Free Metric for Radiology Report Generation**
-
-Shelly Schwartz, Alan Ropp, Michael B. Sneider, Nur Yildirim, Cree M. Gaskin, Chirag Agarwal.
-
-Code is available under the [MIT license](LICENSE). Upstream metrics and model weights retain their respective licenses. No patient data, model weights, credentials, or private research outputs are included.
+[MIT](LICENSE). Dependencies and model weights retain their own licenses. Patient data and model weights are not included.

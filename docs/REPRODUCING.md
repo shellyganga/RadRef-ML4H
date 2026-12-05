@@ -1,63 +1,54 @@
-# Reproducing results
+# Evaluation and reproducibility
 
-## Tested locally
+## Evaluate newly computed scores
 
-| Check | Result |
-|---|---|
-| Synthetic scoring example | RadRef 0.6324555320; RadRef-FF 0 |
-| Simplified primary scorer vs canonical archive scorer | 1,000 random cases match within 1e-12, including hierarchy and omissions |
-| Half-offset calibration vs original transform | 30 synthetic images match within 1e-12 |
-| Main Table 1 comparison from private exports | All six selected rows match the paper within 0.06 percentage points |
-
-Run the standalone checks with:
-
-```bash
-python3 -m unittest discover -s tests -v
-python3 -m radref --input examples/prepared_report.json --vocabulary examples/vocabulary.json
-```
-
-CPU validation also includes a successful editable package install, the command-line scorer, a live NLTK BLEU run on synthetic text, and 23 unit tests. GPU/API adapters are tested with test doubles, not live services.
-
-## Recompute the main comparison
-
-Requires authorized copies of `cohort_rexval50.json` and `metrics_all.json`, located together. In the research archive they are under `rad_metric/export_v2`.
-
-```bash
-python3 scripts/reproduce_table1.py --export-dir /path/to/radref-remote/rad_metric/export_v2 --require-complete
-```
-
-Pairs must describe the same image. Agreement excludes pairs tied on metric score or radiologist error count. Higher metric scores should correspond to fewer errors.
-
-| Metric | False findings | Omissions | Combined |
-|---|---:|---:|---:|
-| GREEN | 71.43 | 68.46 | 73.91 |
-| CRIMSON | 77.65 | 68.67 | 76.92 |
-| RadFact | 76.92 | 55.83 | 72.60 |
-| RadGraph-F1 | 67.19 | 49.67 | 65.33 |
-| RadRef | 69.77 | 70.18 | 73.13 |
-| + calibration | 71.32 | 71.05 | 76.12 |
-
-The checker fails on disagreement. `--require-complete` also fails if any selected metric lacks coverage. These are cached-score calculations, not regenerated model outputs. The saved export does not contain a RadRef-FF column, so this checker does not verify the paper's FF result.
-
-## Fresh inference and evaluation
-
-[Pipeline instructions](PIPELINE.md) generate new probes, descriptions, parsed claims, and scores. [Comparator instructions](COMPARATORS.md) generate new reference-based scores. The portable parser's vocabulary mapping and current upstream packages can differ from the historical pipeline. GPU/API execution has not been tested in this release environment; unit tests use test doubles for these integrations.
-
-Evaluate fresh scores with a separate annotations JSON list:
+Create an annotations JSON list with report IDs matching your score output:
 
 ```json
-[{"id":"report-1","image_id":"image-1","errors":{"false_findings":1,"omissions":2}}]
+[
+  {"id":"report-1","image_id":"image-1","errors":{"false_findings":1,"omissions":2}},
+  {"id":"report-2","image_id":"image-1","errors":{"false_findings":0,"omissions":1}}
+]
 ```
 
-Use unique report IDs matching the score output. Error counts should be aggregated consistently across readers before input; combined errors are their sum.
+Each image needs at least two reports for a pairwise comparison. Aggregate error counts consistently across readers before input. Combined errors are the sum of false findings and omissions.
 
 ```bash
-python -m radref.evaluate --scores outputs/green.json --annotations /path/to/annotations.json --output outputs/green_agreement.json
 python -m radref.evaluate --scores outputs/scores.json --field radref --annotations /path/to/annotations.json --output outputs/radref_agreement.json
+python -m radref.evaluate --scores outputs/green.json --annotations /path/to/annotations.json --output outputs/green_agreement.json
 ```
 
-The evaluator compares only reports for the same image, excludes metric and reader ties, and reports eligible pairs and score coverage. It accepts the comparator output envelope or a list of RadRef results. Use `--field radref_ff` to evaluate RadRef-FF. It does not test a newly computed score against a hardcoded published target.
+Use `--field radref_ff` for RadRef-FF. The evaluator accepts RadRef result lists or comparator output files. It compares reports for the same image and excludes pairs tied on either score or reader error count. Output includes agreement, eligible pairs, excluded pairs, and score coverage. Choose a new output path for each run.
 
-## Data
+## Check the published table
 
-No patient reports, study-level outputs, or raw images are bundled. Obtain required data through its authorized access process. Keep private exports outside the repository. New model inference and stochastic description sampling need not exactly reproduce cached results even when the scoring code is identical.
+With authorized copies of `cohort_rexval50.json` and `metrics_all.json` in one directory:
+
+```bash
+python scripts/reproduce_table1.py --export-dir /path/to/export_v2 --require-complete
+```
+
+This recomputes agreement from saved scores; it does not run inference. It checks six metric rows and exits with an error for mismatches or missing coverage. The export does not contain RadRef-FF scores.
+
+## Validation
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+| Check | Coverage |
+|---|---|
+| CPU tests | Scoring, calibration, input validation, pipeline wiring, comparator adapters, evaluation |
+| Numerical comparison with research code | 1,000 scoring cases and 30 calibration images match within 1e-12 |
+| Published-table check | Six rows match within rounding tolerance |
+| Installation and CLI | Editable install, synthetic scoring example, and NLTK BLEU run |
+| GPU models and paid APIs | Not run here; adapter tests use simulated responses |
+
+## Reproducibility notes
+
+- **Finding-name mapping changed.** This release maps unmatched names with a full-vocabulary API request. The research pipeline used cached canonicalization decisions.
+- **Description generation changed.** The adapter decodes only new tokens and uses seeds derived from image ID and draw number. It does not recreate historical random streams.
+- **Dependencies are not the paper's environment lockfile.** Some comparator sources are pinned; other packages use version ranges. Save `pip freeze`, model revisions, manifests, and generated outputs with each run.
+- **Calibration depends on the cohort.** Fit once per distinct image, using the same finding vocabulary and model as scoring.
+
+[Source hashes](source_manifest.json) record the research files used for this release. Additional reader-study and exploratory ablation scripts are not included. Obtain datasets through their authorized access processes; keep private data and outputs outside Git.

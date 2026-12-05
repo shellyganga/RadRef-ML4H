@@ -8,7 +8,14 @@ source .venv/bin/activate
 python -m pip install -e . -r requirements/inference.txt
 ```
 
-These are compatibility ranges, not a recovered paper environment lockfile. Use a CUDA machine with enough GPU memory for the full model; the adapters load one model on one device and do not implement distributed inference. Obtain authorized access to MedGemma and a RadVLM-7B checkpoint compatible with `LlavaOnevisionForConditionalGeneration`. Set Hugging Face authentication using its supported credential mechanism. Set `OPENAI_API_KEY` in your environment for parsing. Never put credentials in a manifest.
+Requirements:
+
+- A CUDA GPU with enough memory to load the full model on one device.
+- Access to MedGemma and a RadVLM-7B checkpoint compatible with `LlavaOnevisionForConditionalGeneration`.
+- Hugging Face authentication for restricted checkpoints.
+- `OPENAI_API_KEY` in the environment for parsing.
+
+Dependencies are listed in `requirements/inference.txt`; reproducibility limits are documented [here](REPRODUCING.md#reproducibility-notes).
 
 ## 1. Create a manifest
 
@@ -26,7 +33,7 @@ Use a JSON list, one record per candidate report:
 ]
 ```
 
-This is a synthetic illustration. Image paths are relative to the manifest. Reports for one radiograph share `image_id` and the same image file. Report IDs must be unique. Use the same indication when comparing reports for one image. Run only on images and text you are authorized to process; parsing sends report/description text and indications to the configured API.
+Image paths are relative to the manifest. Give each report a unique `id`; reports for the same radiograph share `image_id`, image path, and indication. Parsing sends report text, descriptions, and indications to the API.
 
 ## 2. Probe each image
 
@@ -34,7 +41,7 @@ This is a synthetic illustration. Image paths are relative to the manifest. Repo
 python -m radref.pipeline probe --manifest /path/to/manifest.json --vocabulary configs/chest_imagenome.json --output outputs/probes.json --model google/medgemma-27b-it --revision MODEL_COMMIT
 ```
 
-Replace `MODEL_COMMIT` with the checkpoint revision used for your experiment. For each finding, the adapter asks whether it is present and whether the image is free of it. It takes the largest logit among supported single-token Yes variants and No variants, then normalizes the two logits with softmax. These probabilities are model evidence, not verified clinical probabilities.
+Replace `MODEL_COMMIT` with the checkpoint revision used for your experiment. For each finding, the adapter asks whether it is present and whether the image is free of it. It takes the largest logit among supported single-token Yes variants and No variants, then normalizes the two logits with softmax.
 
 ## 3. Generate five descriptions
 
@@ -42,9 +49,9 @@ Replace `MODEL_COMMIT` with the checkpoint revision used for your experiment. Fo
 python -m radref.pipeline describe --manifest /path/to/manifest.json --vocabulary configs/chest_imagenome.json --output outputs/descriptions.json --model /path/to/RadVLM-7B --seed 0
 ```
 
-The archive's prompt builder supplies one general prompt and four vocabulary-derived focus prompts, with general prompts filling any shortfall. Sampling uses temperature 1.0, top-p 1.0, top-k 50, and a 220-token limit. Each image is generated once even if several candidate reports share it. The seed is derived from image ID, draw index, and `--seed`. CUDA and library differences can still change outputs.
+The generator uses one general prompt and four prompts focused on terms from the vocabulary. If fewer focus terms are available, it repeats the general prompt. Sampling uses temperature 1.0, top-p 1.0, top-k 50, and a 220-token limit. Each image is generated once even if several candidate reports share it. Seeds are derived from image ID, draw index, and `--seed`.
 
-Probe and description stages checkpoint after each image and resume only when input hashes and requested settings match. Pin remote revisions; `main` can change without the requested revision string changing. For a local checkpoint, retain its file hashes yourself and choose a new output path if weights change.
+Both image stages save after each image and resume when input hashes and settings match. Pin remote checkpoint revisions. If local weights change, use a new output path; the resume check does not hash model weights.
 
 ## 4. Parse text and score
 
@@ -53,11 +60,11 @@ python -m radref.pipeline parse --manifest /path/to/manifest.json --vocabulary c
 python -m radref --input outputs/prepared.json --vocabulary configs/chest_imagenome.json --output outputs/scores.json
 ```
 
-Parsing extracts asserted and denied findings from the report and each description. A finding's description count is the number of descriptions that assert it, from zero to five. Clinical indication determines relevance tiers; an empty indication uses the archive's same-system tier (0.7). Inputs are validated before scoring.
+Parsing extracts asserted and denied findings from the report and each description. A finding's description count is the number of descriptions that assert it, from zero to five. Clinical indication determines relevance tiers; an empty indication assigns 0.7 to every finding. Inputs are validated before scoring.
 
-**Mapping difference:** extraction uses the original v12 prompts. Unmatched names are mapped by an explicit full-vocabulary API request, rather than the archive's cached canonicalization pipeline. This is a runnable portable implementation, not a claim of identical historical parser outputs. Assertions take precedence when extraction yields conflicting claims for the same finding.
+Unmatched finding names are mapped to the vocabulary through an additional API call. If conflicting claims map to the same finding, the assertion takes precedence. See [reproducibility notes](REPRODUCING.md#reproducibility-notes) for differences from the research pipeline.
 
-The parse stage writes a metadata sidecar. It does not resume partial parsing after an interrupted run. API/model versions and sampling can alter generated evidence; retain outputs and an environment snapshot (`python -m pip freeze`) for each experiment.
+The parse stage writes prepared records and a metadata file. Interrupted parsing restarts from the beginning.
 
 ## Optional calibration
 
@@ -69,4 +76,4 @@ python scripts/fit_calibration.py --input outputs/cohort_probes.json --output ou
 python -m radref --input outputs/prepared.json --vocabulary configs/chest_imagenome.json --calibration outputs/calibration.json --output outputs/calibrated_scores.json
 ```
 
-Choose the calibration cohort before evaluating; the toy example or a single image cannot estimate useful cohort offsets. See [Method](METHOD.md) for minimum counts and the half-offset transform.
+Use one record per distinct calibration image. By default, a finding needs at least six observations; otherwise it receives no correction. Fitting fails if no finding qualifies. The calibration and scoring stages must use the same model and vocabulary.
